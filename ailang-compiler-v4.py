@@ -140,7 +140,10 @@ def build_parser():
     )
 
     config_setting = ident + COLON + attr_raw_expr
-    using_block = pp.Keyword("using") + ident + LBRACE + pp.Optional(pp.delimited_list(config_setting)) + RBRACE
+    # Model names are not plain identifiers: Ollama / provider names can
+    # contain dots, colons and hyphens, e.g. qwen2.5:7b, gpt-4o, claude-3-5.
+    model_ident = pp.Word(pp.alphanums + "_-.:").set_name("model name")
+    using_block = pp.Keyword("using") + model_ident + LBRACE + pp.Optional(pp.delimited_list(config_setting)) + RBRACE
     prompt_block = pp.Keyword("prompt") + prompt_lit
 
     param_item = (ident + COLON + type_expr).set_parse_action(lambda t: ParamDef(name=t[0], type_expr=t[1]))

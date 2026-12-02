@@ -24,9 +24,7 @@ schema RoutingDecision {
 
 @description("Routes a user intent to the right agent action")
 ai_func RouteTask(user_intent: string) -> RoutingDecision {
-    // v4 model names must be simple identifiers, no dots or colons:
-    // qwen25 here is the Ollama model qwen2.5:7b
-    using qwen25 {
+    using qwen2.5:7b {
         temperature: 0.2,
         max_tokens: 500,
         max_context: 4096
