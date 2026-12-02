@@ -258,45 +258,85 @@ class AILangASTValidator:
 
     PRIMITIVE_TYPES = {"string", "int", "float", "bool", "json", "image", "bytes", "union", "any", "void"}
 
+    # Diagnostic code ranges:
+    #   E101  duplicate identifier
+    #   E201  undefined type / schema
+    #   E301  undefined prompt variable
+    #   W401  invalid @gpu_memory format (warning)
+
+    @classmethod
+    def _check_type(cls, type_expr, owner, diagnostics):
+        """E201: every named type must be a primitive or a declared schema."""
+        if type_expr is None:
+            return
+        # A union is a set of literal values (e.g. "Admin" | "User"),
+        # not type names, so there is nothing to resolve.
+        if type_expr.union_options:
+            return
+        names = [type_expr.base_type]
+        for name in names:
+            if name not in cls.PRIMITIVE_TYPES and name not in {s for s in cls._declared_schemas}:
+                diagnostics.append({
+                    "severity": 1,
+                    "message": f"Semantic Error: Undefined type '{name}' referenced in {owner}.",
+                    "code": "E201"
+                })
+
+    _declared_schemas = set()
+
     @classmethod
     def validate_ast(cls, ast: ProgramAST) -> List[Dict[str, Any]]:
         diagnostics = []
         declared_schemas = {s.name for s in ast.schemas}
+        cls._declared_schemas = declared_schemas
         declared_identifiers = set()
 
-        # Rule 1: Check duplicate schema identifiers
+        # E101: duplicate schema identifiers
         for s in ast.schemas:
             if s.name in declared_identifiers:
                 diagnostics.append({
                     "severity": 1,  # Error
                     "message": f"Semantic Error: Duplicate identifier 'schema {s.name}' declared in module.",
-                    "code": "E001"
+                    "code": "E101"
                 })
             else:
                 declared_identifiers.add(s.name)
 
-        # Rule 2: Check ai_func declarations
+            # E201: schema field types must resolve
+            for field in s.fields:
+                cls._check_type(field.type_expr, f"schema '{s.name}' field '{field.name}'", diagnostics)
+
+        # E101: duplicate fn identifiers
+        for fn in ast.fns:
+            if fn.name in declared_identifiers:
+                diagnostics.append({
+                    "severity": 1,
+                    "message": f"Semantic Error: Duplicate identifier 'fn {fn.name}' declared in module.",
+                    "code": "E101"
+                })
+            else:
+                declared_identifiers.add(fn.name)
+            cls._check_type(fn.return_type, f"fn '{fn.name}' return type", diagnostics)
+            for param in fn.params:
+                cls._check_type(param.type_expr, f"fn '{fn.name}' parameter '{param.name}'", diagnostics)
+
+        # Check ai_func declarations
         for ai_func in ast.ai_funcs:
             if ai_func.name in declared_identifiers:
                 diagnostics.append({
                     "severity": 1,
                     "message": f"Semantic Error: Duplicate identifier 'ai_func {ai_func.name}' declared in module.",
-                    "code": "E001"
+                    "code": "E101"
                 })
             else:
                 declared_identifiers.add(ai_func.name)
 
-            # Check return type schema resolution
-            if ai_func.return_type and not ai_func.return_type.union_options:
-                ret_base = ai_func.return_type.base_type
-                if ret_base not in cls.PRIMITIVE_TYPES and ret_base not in declared_schemas:
-                    diagnostics.append({
-                        "severity": 1,
-                        "message": f"Semantic Error: Undefined return type schema '{ret_base}' referenced in ai_func '{ai_func.name}'.",
-                        "code": "E002"
-                    })
+            # E201: return type schema resolution
+            cls._check_type(ai_func.return_type, f"ai_func '{ai_func.name}' return type", diagnostics)
+            for param in ai_func.params:
+                cls._check_type(param.type_expr, f"ai_func '{ai_func.name}' parameter '{param.name}'", diagnostics)
 
-            # Check prompt template mustache variables
+            # E301: prompt template mustache variables
             prompt_vars = re.findall(r"\{\{\s*(\w+)\s*\}\}", ai_func.prompt_template)
             param_names = {p.name for p in ai_func.params}
             for pvar in prompt_vars:
@@ -304,10 +344,10 @@ class AILangASTValidator:
                     diagnostics.append({
                         "severity": 1,
                         "message": f"Semantic Error: Prompt variable '{{{{ {pvar} }}}}' is not defined in parameter list of ai_func '{ai_func.name}'.",
-                        "code": "E003"
+                        "code": "E301"
                     })
 
-            # Check GPU Memory ceiling annotations
+            # W401: GPU Memory ceiling annotations
             for attr in ai_func.attributes:
                 if attr.name == "gpu_memory":
                     if attr.args:
@@ -316,7 +356,7 @@ class AILangASTValidator:
                             diagnostics.append({
                                 "severity": 2,  # Warning
                                 "message": f"Semantic Warning: Invalid memory ceiling string format '{val_str}' in @gpu_memory. Expected format like '8GB'.",
-                                "code": "W001"
+                                "code": "W401"
                             })
 
         return diagnostics
