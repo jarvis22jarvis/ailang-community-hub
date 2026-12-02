@@ -1,0 +1,47 @@
+// ==============================================================================
+// .ailang Example #5: Multi-Agent Task Routing
+// File: examples/05_multi_agent_routing.ailang
+// Description: Classifies a user intent and routes it to one agent action,
+// with a confidence score. Same action vocabulary as the Ollama bridge
+// (Search | ExecuteCode | Synthesize | Terminate).
+// ==============================================================================
+
+@description("A single routed task, ready for one agent to act on")
+schema AgentTask {
+    action: "Search" | "ExecuteCode" | "Synthesize" | "Terminate" @description("Which agent action to run"),
+    target: string @description("What the action should work on"),
+    priority: int? @assert("priority >= 1 && priority <= 10"),
+    parameters: string? @description("Optional details for the chosen action")
+}
+
+@description("Routing decision for a user intent, with confidence")
+schema RoutingDecision {
+    intent: string @description("The user intent, restated in one line"),
+    chosen_agent: "Search" | "ExecuteCode" | "Synthesize" | "Terminate" @description("Agent chosen for this intent"),
+    confidence: float? @assert("confidence >= 0.0 && confidence <= 1.0"),
+    task: AgentTask @description("The routed task to hand to the chosen agent")
+}
+
+@description("Routes a user intent to the right agent action")
+ai_func RouteTask(user_intent: string) -> RoutingDecision {
+    // v4 model names must be simple identifiers, no dots or colons:
+    // qwen25 here is the Ollama model qwen2.5:7b
+    using qwen25 {
+        temperature: 0.2,
+        max_tokens: 500,
+        max_context: 4096
+    }
+
+    prompt {#
+        You are a task router. Read the user intent below and route it to
+        exactly one agent action: Search, ExecuteCode, Synthesize, or Terminate.
+        Search finds information. ExecuteCode runs code. Synthesize writes
+        a summary from what is already known. Terminate ends the task.
+
+        Output only a RoutingDecision matching the schema. Do not add
+        commentary or extra text.
+
+        User Intent:
+        "{{ user_intent }}"
+    #}
+}
