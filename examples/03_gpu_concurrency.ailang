@@ -1,0 +1,13 @@
+@description("GPU Embedding Computation")
+schema EmbeddingBatch {
+    batch_id: int,
+    dimensions: int,
+    status: "Completed" | "Failed"
+}
+
+@target("gpu")
+@gpu_memory("8GB")
+fn ComputeEmbeddingsBatch(input_channel: string) -> EmbeddingBatch {
+    let worker = start ProcessingPipeline(input_channel);
+    join worker;
+}

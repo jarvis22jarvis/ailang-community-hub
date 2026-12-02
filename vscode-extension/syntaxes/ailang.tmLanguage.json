@@ -1,0 +1,108 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "AILang",
+  "scopeName": "source.ailang",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#attributes" },
+    { "include": "#keywords" },
+    { "include": "#types" },
+    { "include": "#prompt_blocks" },
+    { "include": "#strings" },
+    { "include": "#numbers" },
+    { "include": "#operators" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.double-slash.ailang",
+          "match": "//.*$"
+        },
+        {
+          "name": "comment.block.ailang",
+          "begin": "/\\*",
+          "end": "\\*/"
+        }
+      ]
+    },
+    "attributes": {
+      "patterns": [
+        {
+          "name": "entity.name.tag.attribute.ailang",
+          "match": "@[a-zA-Z_][a-zA-Z0-9_]*"
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.ailang",
+          "match": "\\b(schema|ai_func|using|prompt|fn|let|start|join|return)\\b"
+        },
+        {
+          "name": "constant.language.boolean.ailang",
+          "match": "\\b(true|false)\\b"
+        }
+      ]
+    },
+    "types": {
+      "patterns": [
+        {
+          "name": "storage.type.primitive.ailang",
+          "match": "\\b(string|int|float|bool|json|image|channel)\\b"
+        },
+        {
+          "name": "entity.name.type.schema.ailang",
+          "match": "\\b[A-Z][a-zA-Z0-9_]*\\b"
+        }
+      ]
+    },
+    "prompt_blocks": {
+      "patterns": [
+        {
+          "name": "string.quoted.other.prompt.ailang",
+          "begin": "\\{#",
+          "end": "#\\}",
+          "patterns": [
+            {
+              "name": "variable.other.interpolation.ailang",
+              "match": "\\{\\{\\s*[a-zA-Z_][a-zA-Z0-9_]*\\s*\\}\\}"
+            }
+          ]
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.ailang",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "name": "constant.character.escape.ailang",
+              "match": "\\\\."
+            }
+          ]
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.ailang",
+          "match": "\\b-?\\d+(\\.\\d+)?\\b"
+        }
+      ]
+    },
+    "operators": {
+      "patterns": [
+        {
+          "name": "keyword.operator.ailang",
+          "match": "->|\\||\\?|\\[\\]|==|!=|<=|>=|<|>|\\+|-|\\*|/|="
+        }
+      ]
+    }
+  }
+}

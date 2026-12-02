@@ -1,0 +1,31 @@
+// ==============================================================================
+// .ailang Example #1: Typed Extraction Contract & Prompt Function
+// File: examples/01_basic_schema.ailang
+// Description: Defines a strongly typed user profile schema and AI extraction function.
+// ==============================================================================
+
+@description("Structured User Profile extracted from raw bio or text")
+schema UserProfile {
+    username: string @description("Unique account handle or username"),
+    email: string @description("User contact email address"),
+    role: "Admin" | "Developer" | "User" @description("System role permission level"),
+    is_active: bool @description("Whether the user account is currently active"),
+    reputation_score: float? @assert("reputation_score >= 0.0 && reputation_score <= 5.0")
+}
+
+@description("Extracts structured UserProfile objects from raw text input")
+ai_func ExtractUserProfile(raw_text: string) -> UserProfile {
+    using gpt4o {
+        temperature: 0.1,
+        max_tokens: 500,
+        max_context: 4096
+    }
+
+    prompt {#
+        You are a high-precision entity extraction engine.
+        Extract the user profile details from the input text below and map them strictly to the UserProfile schema.
+
+        Input Text:
+        "{{ raw_text }}"
+    #}
+}

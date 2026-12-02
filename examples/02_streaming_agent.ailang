@@ -1,0 +1,15 @@
+@description("Streaming Research Report")
+schema ResearchSummary {
+    topic: string,
+    key_points: string[],
+    sentiment: "Positive" | "Neutral" | "Negative"
+}
+
+ai_func StreamResearch(query: string) -> ResearchSummary {
+    using claude35 {
+        temperature: 0.2
+    }
+    prompt {#
+        Analyze research topic: {{ query }}
+    #}
+}

@@ -1,0 +1,29 @@
+// ==============================================================================
+// Azra Assistant Voice Command Processing in .ailang
+// File: 04_azra_voice_command.ailang
+// ==============================================================================
+
+@description("Structured voice command intent and action parameters for Azra Assistant")
+schema AzraVoiceIntent {
+    command_type: "DeviceControl" | "MediaPlayback" | "Navigation" | "SystemQuery",
+    target_device: string? @description("Target smart device name, e.g. living_room_lights, kitchen_tv"),
+    action: string @description("Normalized action verb, e.g. turn_off, set_temperature, play_playlist"),
+    parameters: json @description("Dynamic intent parameters extracted from raw voice audio"),
+    confidence: float? @assert("confidence >= 0.0 && confidence <= 1.0")
+}
+
+ai_func ParseAzraVoiceCommand(audio_transcript: string, active_room: string) -> AzraVoiceIntent {
+    using gpt4o {
+        temperature: 0.1,
+        max_tokens: 400
+    }
+
+    prompt {#
+        You are Azra, an intelligent voice assistant NLU engine.
+        Parse the following raw speech-to-text transcript into a validated AzraVoiceIntent schema.
+        Ensure target_device and action map cleanly to smart home primitives.
+
+        Active Room Context: {{ active_room }}
+        Speech Transcript: "{{ audio_transcript }}"
+    #}
+}
