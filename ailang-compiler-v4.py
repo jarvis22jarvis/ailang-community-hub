@@ -785,6 +785,13 @@ def main():
             prefix = "[ERROR]" if diag["severity"] == 1 else "[WARN]"
             print(f"  {prefix} {diag['code']}: {diag['message']}")
 
+    errors = [d for d in diagnostics if d["severity"] == 1]
+    if errors:
+        # Diagnostics batch 2 (ported from the Captain's build):
+        # error-level diagnostics halt compilation and suppress output.
+        print("\n❌ Compilation HALTED due to " + str(len(errors)) + " diagnostic error(s). Output file generation suppressed.")
+        sys.exit(1)
+
     compiled_code = TargetCodeGenerator(ast).generate_python() if args.target in ["py", "python"] else compile_source(code, target_lang=args.target)
 
     ext_map = {"python": ".py", "py": ".py", "typescript": ".ts", "ts": ".ts", "golang": ".go", "go": ".go"}
