@@ -1,0 +1,33 @@
+// ==============================================================================
+// .ailang Example #6: Task Routing & Multi-Agent Adapter Contracting
+// File: examples/06_task_routing.ailang
+// Description: Demonstrates structured task routing, severity tagging, and adapter payload generation for Todoist, GitHub, Discord, and Slack.
+// ==============================================================================
+
+@description("Structured task item payload for external adapter dispatches")
+schema TaskDispatchPayload {
+    task_id: string @description("Unique tracking UUID for the generated task"),
+    title: string @description("Concise summary title of the action item"),
+    target_system: "Todoist" | "GitHub" | "Discord" | "Slack",
+    priority: int @assert("priority >= 1 && priority <= 5"),
+    assignee: string? @description("Target user or bot tag for assignment"),
+    metadata: json @description("System-specific fields like labels, channels, or repository targets")
+}
+
+@target("gpu")
+@description("Routes incoming system events and telemetry alerts to appropriate external task adapters")
+ai_func RouteSystemTask(event_log: string, default_channel: string) -> TaskDispatchPayload {
+    using qwen2.5:7b {
+        temperature: 0.1,
+        max_tokens: 512
+    }
+
+    prompt {#
+        Analyze the incoming system event log and determine the appropriate task dispatch payload.
+        Categorize the target system (Todoist, GitHub, Discord, or Slack) and assign a priority (1 to 5).
+        Extract system-specific metadata cleanly into a valid JSON object.
+
+        Default Channel: {{ default_channel }}
+        Event Log: "{{ event_log }}"
+    #}
+}
