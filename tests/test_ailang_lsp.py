@@ -134,7 +134,7 @@ class TestAILangLSPServer(unittest.TestCase):
         self.assertIn("schema", labels)
         self.assertIn("ai_func", labels)
         self.assertIn("@gpu_memory", labels)
-        self.assertIn("qwen7b_int4", labels)
+        self.assertIn("qwen2.5:7b", labels)
 
 
 if __name__ == "__main__":

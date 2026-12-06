@@ -15,7 +15,8 @@ from typing import List, Dict, Optional, Any
 import pyparsing as pp
 
 import warnings
-warnings.filterwarnings("ignore", category=pp.PyparsingDeprecationWarning)
+if hasattr(pp, "PyparsingDeprecationWarning"):
+    warnings.filterwarnings("ignore", category=pp.PyparsingDeprecationWarning)
 
 # ==============================================================================
 # 1. AST DEFINITIONS & STREAMING PARSER HELPER

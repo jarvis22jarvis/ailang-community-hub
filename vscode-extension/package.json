@@ -2,7 +2,7 @@
   "name": "ailang-vscode",
   "displayName": "AILang Language Support & LSP",
   "description": "AILang Language Support: Compiler AST, LSP Server, Streaming PartialJSONParser, and Ollama Local GPU Debugger.",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "publisher": "ailang-lang",
   "engines": {
     "vscode": "^1.70.0"
@@ -37,5 +37,6 @@
         "path": "./syntaxes/ailang.tmLanguage.json"
       }
     ]
-  }
+  },
+  "icon": "icon.png"
 }

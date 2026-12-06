@@ -38,7 +38,10 @@ for d in search_dirs:
         target_path = os.path.join(d, fname)
         if os.path.exists(target_path):
             try:
-                compiler_mod = SourceFileLoader("ailang_compiler_v4", target_path).load_module()
+                import importlib.util
+                _spec = importlib.util.spec_from_file_location("ailang_compiler_v4", target_path)
+                compiler_mod = importlib.util.module_from_spec(_spec)
+                _spec.loader.exec_module(compiler_mod)
                 build_parser = getattr(compiler_mod, "build_parser", None)
                 parse_and_build_ast = getattr(compiler_mod, "parse_and_build_ast", None)
                 AILangASTValidator = getattr(compiler_mod, "AILangASTValidator", None)

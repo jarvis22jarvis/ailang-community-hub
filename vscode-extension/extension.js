@@ -33,9 +33,10 @@ function activate(context) {
     context.subscriptions.push(diagnosticCollection);
 
     try {
-        lspProcess = child_process.spawn('python3', [serverScript], { cwd: context.extensionPath });
+        const pythonCommand = process.platform === 'win32' ? 'python' : 'python3';
+        lspProcess = child_process.spawn(pythonCommand, [serverScript], { cwd: context.extensionPath });
     } catch (e) {
-        vscode.window.showErrorMessage('Failed to start AILang LSP Python server. Ensure python3 is installed.');
+        vscode.window.showErrorMessage('Failed to start AILang LSP Python server. Ensure Python is installed and available on PATH.');
         return;
     }
 
