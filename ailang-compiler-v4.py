@@ -25,7 +25,8 @@ if hasattr(pp, "PyparsingDeprecationWarning"):
 @dataclass
 class Attribute:
     name: str
-    args: List[str] = field(default_factory=list)
+    args: List[Any] = field(default_factory=list)
+    kwargs: Dict[str, Any] = field(default_factory=dict)
 
 @dataclass
 class TypeExpr:
@@ -115,14 +116,29 @@ def build_parser():
     int_lit = pp.Regex(r"-?\d+").set_parse_action(lambda t: int(t[0]))
     float_lit = pp.Regex(r"-?\d+\.\d+").set_parse_action(lambda t: float(t[0]))
     string_lit = pp.QuotedString('"', esc_char='\\')
-    bool_lit = pp.Keyword("true") | pp.Keyword("false")
+    bool_lit = (pp.Keyword("true") | pp.Keyword("false")).set_parse_action(
+        lambda t: t[0] == "true"
+    )
     prompt_lit = pp.Regex(r"\{#[\s\S]*?#\}").set_parse_action(lambda t: t[0][2:-2].strip())
 
     attr_raw_expr = float_lit | int_lit | string_lit | bool_lit | ident
-    attr_args = pp.Suppress("(") + pp.delimited_list(attr_raw_expr) + pp.Suppress(")")
-    attribute = (AT + ident + pp.Optional(attr_args)).set_parse_action(
-        lambda t: Attribute(name=t[0], args=t[1:] if len(t) > 1 else [])
+    attr_kv_pair = (ident + pp.Suppress("=") + attr_raw_expr).set_parse_action(
+        lambda t: (t[0], t[1])
     )
+    attr_arg_item = attr_kv_pair | attr_raw_expr
+    attr_args = pp.Suppress("(") + pp.delimited_list(attr_arg_item) + pp.Suppress(")")
+
+    def parse_attribute(tokens):
+        args = []
+        kwargs = {}
+        for item in tokens[1:]:
+            if isinstance(item, tuple) and len(item) == 2:
+                kwargs[item[0]] = item[1]
+            else:
+                args.append(item)
+        return Attribute(name=tokens[0], args=args, kwargs=kwargs)
+
+    attribute = (AT + ident + pp.Optional(attr_args)).set_parse_action(parse_attribute)
 
     array_suffix = pp.Literal("[]")
     opt_suffix = pp.Literal("?")
@@ -351,8 +367,9 @@ class AILangASTValidator:
             # W401: GPU Memory ceiling annotations
             for attr in ai_func.attributes:
                 if attr.name == "gpu_memory":
-                    if attr.args:
-                        val_str = str(attr.args[0])
+                    memory_value = attr.kwargs.get("max", attr.args[0] if attr.args else None)
+                    if memory_value is not None:
+                        val_str = str(memory_value)
                         if not re.match(r"^\d+(MB|GB|TB)$", val_str, re.IGNORECASE):
                             diagnostics.append({
                                 "severity": 2,  # Warning
@@ -725,10 +742,15 @@ class TargetCodeGenerator:
                 return str(a.args[0])
         return ""
 
-    def _get_attr_arg(self, attrs: List[Attribute], name: str) -> Optional[str]:
+    def _get_attr_arg(
+        self, attrs: List[Attribute], name: str, key: Optional[str] = None
+    ) -> Optional[str]:
         for a in attrs:
-            if a.name == name and a.args:
-                return str(a.args[0])
+            if a.name == name:
+                if key is not None and key in a.kwargs:
+                    return str(a.kwargs[key])
+                if a.args:
+                    return str(a.args[0])
         return None
 
 # ==============================================================================
