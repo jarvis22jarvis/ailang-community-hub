@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-AILang Compiler & Toolchain Prototype (v0.3)
+AILang Compiler & Toolchain Prototype (v0.3.5 / v0.4 Prep)
 Parses AI-first syntax (.ailang) into executable target Python, TypeScript, or Go client bindings,
-including real-time streaming response handlers and partial schema reconciliation.
+includes real-time streaming response handlers, partial schema reconciliation, and AST semantic validation.
 """
 
 import sys
@@ -25,7 +25,8 @@ if hasattr(pp, "PyparsingDeprecationWarning"):
 @dataclass
 class Attribute:
     name: str
-    args: List[str] = field(default_factory=list)
+    args: List[Any] = field(default_factory=list)
+    kwargs: Dict[str, Any] = field(default_factory=dict)
 
 @dataclass
 class TypeExpr:
@@ -89,13 +90,13 @@ class PartialJSONParser:
         open_braces = cleaned.count("{") - cleaned.count("}")
         open_brackets = cleaned.count("[") - cleaned.count("]")
         in_quote = cleaned.count('"') % 2 != 0
-        
+
         repaired = cleaned
         if in_quote:
             repaired += '"'
         repaired += "]" * max(0, open_brackets)
         repaired += "}" * max(0, open_braces)
-        
+
         try:
             return json.loads(repaired)
         except Exception:
@@ -111,22 +112,37 @@ def build_parser():
     AT = pp.Suppress("@")
 
     ident = pp.Word(pp.alphanums + "_").set_name("identifier")
-    
+
     int_lit = pp.Regex(r"-?\d+").set_parse_action(lambda t: int(t[0]))
     float_lit = pp.Regex(r"-?\d+\.\d+").set_parse_action(lambda t: float(t[0]))
     string_lit = pp.QuotedString('"', esc_char='\\')
-    bool_lit = pp.Keyword("true") | pp.Keyword("false")
-    prompt_lit = pp.Regex(r"\{#[\s\S]*?#\}").set_parse_action(lambda t: t[0][2:-2].strip())
-    
-    attr_raw_expr = float_lit | int_lit | string_lit | bool_lit | ident
-    attr_args = pp.Suppress("(") + pp.delimited_list(attr_raw_expr) + pp.Suppress(")")
-    attribute = (AT + ident + pp.Optional(attr_args)).set_parse_action(
-        lambda t: Attribute(name=t[0], args=t[1:] if len(t) > 1 else [])
+    bool_lit = (pp.Keyword("true") | pp.Keyword("false")).set_parse_action(
+        lambda t: t[0] == "true"
     )
+    prompt_lit = pp.Regex(r"\{#[\s\S]*?#\}").set_parse_action(lambda t: t[0][2:-2].strip())
+
+    attr_raw_expr = float_lit | int_lit | string_lit | bool_lit | ident
+    attr_kv_pair = (ident + pp.Suppress("=") + attr_raw_expr).set_parse_action(
+        lambda t: (t[0], t[1])
+    )
+    attr_arg_item = attr_kv_pair | attr_raw_expr
+    attr_args = pp.Suppress("(") + pp.delimited_list(attr_arg_item) + pp.Suppress(")")
+
+    def parse_attribute(tokens):
+        args = []
+        kwargs = {}
+        for item in tokens[1:]:
+            if isinstance(item, tuple) and len(item) == 2:
+                kwargs[item[0]] = item[1]
+            else:
+                args.append(item)
+        return Attribute(name=tokens[0], args=args, kwargs=kwargs)
+
+    attribute = (AT + ident + pp.Optional(attr_args)).set_parse_action(parse_attribute)
 
     array_suffix = pp.Literal("[]")
     opt_suffix = pp.Literal("?")
-    
+
     single_type = (string_lit | ident) + pp.ZeroOrMore(array_suffix | opt_suffix)
     type_expr = pp.delimited_list(single_type, delim="|").set_parse_action(
         lambda t: parse_type_expr(t)
@@ -141,21 +157,24 @@ def build_parser():
     )
 
     config_setting = ident + COLON + attr_raw_expr
-    using_block = pp.Keyword("using") + ident + LBRACE + pp.Optional(pp.delimited_list(config_setting)) + RBRACE
+    # Model names are not plain identifiers: Ollama / provider names can
+    # contain dots, colons and hyphens, e.g. qwen2.5:7b, gpt-4o, claude-3-5.
+    model_ident = pp.Word(pp.alphanums + "_-.:").set_name("model name")
+    using_block = pp.Keyword("using") + model_ident + LBRACE + pp.Optional(pp.delimited_list(config_setting)) + RBRACE
     prompt_block = pp.Keyword("prompt") + prompt_lit
 
     param_item = (ident + COLON + type_expr).set_parse_action(lambda t: ParamDef(name=t[0], type_expr=t[1]))
     param_list = pp.Optional(pp.delimited_list(param_item))
 
     ai_func_def = (
-        pp.ZeroOrMore(attribute) + pp.Keyword("ai_func") + ident + LPAR + param_list + RPAR + 
+        pp.ZeroOrMore(attribute) + pp.Keyword("ai_func") + ident + LPAR + param_list + RPAR +
         pp.Optional(ARROW + type_expr) + LBRACE + using_block + prompt_block + RBRACE
     ).set_parse_action(lambda t: parse_ai_func_def(t))
 
     stmt_raw = pp.Regex(r"[^{};]+;?").set_parse_action(lambda t: Statement(raw_code=t[0].strip()))
     fn_body = LBRACE + pp.ZeroOrMore(stmt_raw) + RBRACE
     fn_def = (
-        pp.ZeroOrMore(attribute) + pp.Keyword("fn") + ident + LPAR + param_list + RPAR + 
+        pp.ZeroOrMore(attribute) + pp.Keyword("fn") + ident + LPAR + param_list + RPAR +
         pp.Optional(ARROW + type_expr) + fn_body
     ).set_parse_action(lambda t: parse_fn_def(t))
 
@@ -169,14 +188,14 @@ def parse_type_expr(tokens):
     raw_list = list(tokens)
     if len(raw_list) == 1 and isinstance(raw_list[0], TypeExpr):
         return raw_list[0]
-    
+
     clean_items = [str(x) for x in raw_list if str(x) not in ("|", "[]", "?")]
     is_arr = "[]" in raw_list
     is_opt = "?" in raw_list
 
     if len(clean_items) > 1:
         return TypeExpr(base_type="union", is_array=is_arr, is_optional=is_opt, union_options=clean_items)
-    
+
     base = clean_items[0] if clean_items else str(raw_list[0])
     return TypeExpr(base_type=base, is_array=is_arr, is_optional=is_opt)
 
@@ -248,7 +267,120 @@ def parse_fn_def(tokens):
     return FnDef(name=name, params=params, return_type=ret_type, body=body, attributes=attrs)
 
 # ==============================================================================
-# 3. CODE GENERATOR (Python, TypeScript, Go Targets + Streaming Handlers)
+# 3. AST SEMANTIC VALIDATOR
+# ==============================================================================
+
+class AILangASTValidator:
+    """Performs static semantic analysis & diagnostic generation on ProgramAST."""
+
+    PRIMITIVE_TYPES = {"string", "int", "float", "bool", "json", "image", "bytes", "union", "any", "void"}
+
+    # Diagnostic code ranges:
+    #   E101  duplicate identifier
+    #   E201  undefined type / schema
+    #   E301  undefined prompt variable
+    #   W401  invalid @gpu_memory format (warning)
+
+    @classmethod
+    def _check_type(cls, type_expr, owner, diagnostics):
+        """E201: every named type must be a primitive or a declared schema."""
+        if type_expr is None:
+            return
+        # A union is a set of literal values (e.g. "Admin" | "User"),
+        # not type names, so there is nothing to resolve.
+        if type_expr.union_options:
+            return
+        names = [type_expr.base_type]
+        for name in names:
+            if name not in cls.PRIMITIVE_TYPES and name not in {s for s in cls._declared_schemas}:
+                diagnostics.append({
+                    "severity": 1,
+                    "message": f"Semantic Error: Undefined type '{name}' referenced in {owner}.",
+                    "code": "E201"
+                })
+
+    _declared_schemas = set()
+
+    @classmethod
+    def validate_ast(cls, ast: ProgramAST) -> List[Dict[str, Any]]:
+        diagnostics = []
+        declared_schemas = {s.name for s in ast.schemas}
+        cls._declared_schemas = declared_schemas
+        declared_identifiers = set()
+
+        # E101: duplicate schema identifiers
+        for s in ast.schemas:
+            if s.name in declared_identifiers:
+                diagnostics.append({
+                    "severity": 1,  # Error
+                    "message": f"Semantic Error: Duplicate identifier 'schema {s.name}' declared in module.",
+                    "code": "E101"
+                })
+            else:
+                declared_identifiers.add(s.name)
+
+            # E201: schema field types must resolve
+            for field in s.fields:
+                cls._check_type(field.type_expr, f"schema '{s.name}' field '{field.name}'", diagnostics)
+
+        # E101: duplicate fn identifiers
+        for fn in ast.fns:
+            if fn.name in declared_identifiers:
+                diagnostics.append({
+                    "severity": 1,
+                    "message": f"Semantic Error: Duplicate identifier 'fn {fn.name}' declared in module.",
+                    "code": "E101"
+                })
+            else:
+                declared_identifiers.add(fn.name)
+            cls._check_type(fn.return_type, f"fn '{fn.name}' return type", diagnostics)
+            for param in fn.params:
+                cls._check_type(param.type_expr, f"fn '{fn.name}' parameter '{param.name}'", diagnostics)
+
+        # Check ai_func declarations
+        for ai_func in ast.ai_funcs:
+            if ai_func.name in declared_identifiers:
+                diagnostics.append({
+                    "severity": 1,
+                    "message": f"Semantic Error: Duplicate identifier 'ai_func {ai_func.name}' declared in module.",
+                    "code": "E101"
+                })
+            else:
+                declared_identifiers.add(ai_func.name)
+
+            # E201: return type schema resolution
+            cls._check_type(ai_func.return_type, f"ai_func '{ai_func.name}' return type", diagnostics)
+            for param in ai_func.params:
+                cls._check_type(param.type_expr, f"ai_func '{ai_func.name}' parameter '{param.name}'", diagnostics)
+
+            # E301: prompt template mustache variables
+            prompt_vars = re.findall(r"\{\{\s*(\w+)\s*\}\}", ai_func.prompt_template)
+            param_names = {p.name for p in ai_func.params}
+            for pvar in prompt_vars:
+                if pvar not in param_names:
+                    diagnostics.append({
+                        "severity": 1,
+                        "message": f"Semantic Error: Prompt variable '{{{{ {pvar} }}}}' is not defined in parameter list of ai_func '{ai_func.name}'.",
+                        "code": "E301"
+                    })
+
+            # W401: GPU Memory ceiling annotations
+            for attr in ai_func.attributes:
+                if attr.name == "gpu_memory":
+                    memory_value = attr.kwargs.get("max", attr.args[0] if attr.args else None)
+                    if memory_value is not None:
+                        val_str = str(memory_value)
+                        if not re.match(r"^\d+(MB|GB|TB)$", val_str, re.IGNORECASE):
+                            diagnostics.append({
+                                "severity": 2,  # Warning
+                                "message": f"Semantic Warning: Invalid memory ceiling string format '{val_str}' in @gpu_memory. Expected format like '8GB'.",
+                                "code": "W401"
+                            })
+
+        return diagnostics
+
+# ==============================================================================
+# 4. CODE GENERATOR (Python, TypeScript, Go Targets + Streaming Handlers)
 # ==============================================================================
 
 class TargetCodeGenerator:
@@ -259,7 +391,7 @@ class TargetCodeGenerator:
         lines = [
             '"""',
             'Executable Python Target Code & Client Bindings with Streaming Handlers',
-            'Transpiled by AILang Compiler Pipeline (v0.3)',
+            'Transpiled by AILang Compiler Pipeline (v0.3.5)',
             '"""',
             'import json',
             'import time',
@@ -301,7 +433,7 @@ class TargetCodeGenerator:
             doc_str = self._get_doc_string(schema.attributes)
             if doc_str:
                 lines.append(f'    """{doc_str}"""')
-            
+
             if not schema.fields:
                 lines.append("    pass")
             else:
@@ -321,7 +453,7 @@ class TargetCodeGenerator:
         for ai_func in self.ast.ai_funcs:
             param_str = ", ".join([f"{p.name}: {self._to_py_type(p.type_expr)}" for p in ai_func.params])
             ret_type_str = self._to_py_type(ai_func.return_type) if ai_func.return_type else "str"
-            
+
             lines.append(f"def {ai_func.name}({param_str}) -> {ret_type_str}:")
             lines.append(f'    """AI Prompt Function powered by model \'{ai_func.model_name}\'"""')
             lines.append(f"    config = {json.dumps(ai_func.model_config)}")
@@ -331,9 +463,9 @@ class TargetCodeGenerator:
                 formatted_line = re.sub(r"\{\{\s*(\w+)\s*\}\}", r"{\1}", p_line)
                 lines.append(f"    {formatted_line}")
             lines.append('    """')
-            
+
             lines.append(f"    print(f\"\\n[AILang Sync Call] Executing '{ai_func.name}' [Model: {ai_func.model_name}]...\")")
-            
+
             if ai_func.return_type and ai_func.return_type.base_type in [s.name for s in self.ast.schemas]:
                 target_schema = ai_func.return_type.base_type
                 lines.append(f"    mock_payload = {{")
@@ -355,7 +487,7 @@ class TargetCodeGenerator:
             lines.append(f"def Stream{ai_func.name}({param_str}) -> Generator[Dict[str, Any], None, None]:")
             lines.append(f'    """Token-by-token streaming handler for \'{ai_func.name}\' with live partial JSON parsing."""')
             lines.append(f"    print(f\"\\n[AILang Stream Start] Subscribing to token stream for '{ai_func.name}'...\")")
-            
+
             simulated_chunks = [
                 '{"title": "AI-Native',
                 ' Language Blueprint",',
@@ -399,7 +531,7 @@ class TargetCodeGenerator:
             '# ==============================================================================',
             "if __name__ == '__main__':",
             "    print('================================================================')",
-            "    print('      AILANG STREAMING & RUNTIME HANDLERS DEMO (v0.3)           ')",
+            "    print('      AILANG STREAMING & RUNTIME HANDLERS DEMO (v0.3.5)         ')",
             "    print('================================================================')",
             "    print('\\n--- Simulated Token-by-Token Stream Reconciliation ---')",
             "    accumulated_buffer = ''",
@@ -415,7 +547,7 @@ class TargetCodeGenerator:
         lines = [
             "/**",
             " * Auto-generated TypeScript Client Bindings & Streaming Handlers",
-            " * Transpiled by AILang Compiler Pipeline (v0.3)",
+            " * Transpiled by AILang Compiler Pipeline (v0.3.5)",
             " */",
             "",
             "// ==============================================================================",
@@ -479,7 +611,7 @@ class TargetCodeGenerator:
 
     def generate_go(self) -> str:
         lines = [
-            "// Code generated by AILang Compiler Pipeline (v0.3). DO NOT EDIT.",
+            "// Code generated by AILang Compiler Pipeline (v0.3.5). DO NOT EDIT.",
             "package ailangclient",
             "",
             "import (",
@@ -524,7 +656,7 @@ class TargetCodeGenerator:
             for p in ai_func.params:
                 param_list.append(f"{p.name} {self._to_go_type(p.type_expr)}")
             param_str = ", ".join(param_list)
-            
+
             ret_type = f"*{ai_func.return_type.base_type}" if (ai_func.return_type and ai_func.return_type.base_type in [s.name for s in self.ast.schemas]) else "string"
 
             lines.append(f"func {ai_func.name}({param_str}) ({ret_type}, error) {{")
@@ -610,20 +742,24 @@ class TargetCodeGenerator:
                 return str(a.args[0])
         return ""
 
-    def _get_attr_arg(self, attrs: List[Attribute], name: str) -> Optional[str]:
+    def _get_attr_arg(
+        self, attrs: List[Attribute], name: str, key: Optional[str] = None
+    ) -> Optional[str]:
         for a in attrs:
-            if a.name == name and a.args:
-                return str(a.args[0])
+            if a.name == name:
+                if key is not None and key in a.kwargs:
+                    return str(a.kwargs[key])
+                if a.args:
+                    return str(a.args[0])
         return None
 
 # ==============================================================================
-# 4. COMPILER DRIVER
+# 5. COMPILER DRIVER & VALIDATION
 # ==============================================================================
 
-def compile_source(source_code: str, target_lang: str = "python") -> str:
+def parse_and_build_ast(source_code: str) -> ProgramAST:
     parser = build_parser()
     res = parser.parse_string(source_code, parse_all=True)
-    
     ast = ProgramAST()
     for item in res:
         if isinstance(item, SchemaDef):
@@ -632,7 +768,10 @@ def compile_source(source_code: str, target_lang: str = "python") -> str:
             ast.ai_funcs.append(item)
         elif isinstance(item, FnDef):
             ast.fns.append(item)
+    return ast
 
+def compile_source(source_code: str, target_lang: str = "python") -> str:
+    ast = parse_and_build_ast(source_code)
     codegen = TargetCodeGenerator(ast)
     if target_lang in ["ts", "typescript"]:
         return codegen.generate_typescript()
@@ -651,7 +790,7 @@ def main():
     args = parser.parse_args()
 
     if not args.source:
-        print("AILang Compiler & Streaming Runtime Generator Prototype v0.3")
+        print("AILang Compiler & Streaming Runtime Generator Prototype v0.3.5")
         print("Usage: python ailang_compiler_v3.py <file.ailang> [-t py|ts|go] [-o output_file] [-r]")
         sys.exit(0)
 
@@ -659,12 +798,29 @@ def main():
         code = f.read()
 
     print(f"[Compiler] Parsing '{args.source}' for target language '{args.target}'...")
-    compiled_code = compile_source(code, target_lang=args.target)
+    ast = parse_and_build_ast(code)
+
+    # Run Semantic Analysis
+    diagnostics = AILangASTValidator.validate_ast(ast)
+    if diagnostics:
+        print(f"\n[Compiler Diagnostics] Found {len(diagnostics)} diagnostic messages:")
+        for diag in diagnostics:
+            prefix = "[ERROR]" if diag["severity"] == 1 else "[WARN]"
+            print(f"  {prefix} {diag['code']}: {diag['message']}")
+
+    errors = [d for d in diagnostics if d["severity"] == 1]
+    if errors:
+        # Diagnostics batch 2 (ported from the Captain's build):
+        # error-level diagnostics halt compilation and suppress output.
+        print("\n❌ Compilation HALTED due to " + str(len(errors)) + " diagnostic error(s). Output file generation suppressed.")
+        sys.exit(1)
+
+    compiled_code = TargetCodeGenerator(ast).generate_python() if args.target in ["py", "python"] else compile_source(code, target_lang=args.target)
 
     ext_map = {"python": ".py", "py": ".py", "typescript": ".ts", "ts": ".ts", "golang": ".go", "go": ".go"}
     default_out = f"client_bindings{ext_map.get(args.target, '.py')}"
     out_path = args.output or default_out
-    
+
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(compiled_code)
 
