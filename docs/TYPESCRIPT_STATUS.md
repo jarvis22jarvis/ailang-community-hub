@@ -1,7 +1,7 @@
 # TypeScript engine — parked
 
 There is no TypeScript compiler repo. The TypeScript engine was audited
-from zip bundles sent 2026-12-08 and parked three times (v1, v2, v3).
+from zip bundles sent 2026-12-08 and parked five times (v1–v5).
 Do not install it, do not merge it.
 
 ## What the audits found
@@ -28,7 +28,7 @@ Genuinely improved, still not mergeable.
 - Bundled compiler unchanged — still the old base, still crashing.
 - Regressions: no CLI, no `package.json`.
 
-### v3 — 2026-12-09 (last audit)
+### v3 — 2026-12-09
 
 Closer, still not mergeable.
 
@@ -41,8 +41,45 @@ Closer, still not mergeable.
 - Rust `Cargo.toml` said version `0.7.0` while `diagnostics.rs` matched
   v0.8.0; bundled Go failed to build.
 
+### v4 — 2026-12-10
+
+No new build. The three zips uploaded were byte-identical re-uploads
+of the v1/v2/v3 engine zips. Re-run against the current baseline (hub
+head `d0126e2`): still 0/6 byte-identical, same diff counts
+(17/17/33/17/17/17), same E201 gaps, W401 still deleted, `debug=false`
+still a string, E001 still used instead of E101. The Captain's "8/8
+validator tests" claim matched nothing in the uploads — the only test
+file has 6 tests total.
+
+### v5 — 2026-12-10 (last audit)
+
+First real new build since v3 (`ailang-ts-engine__3.zip`, 28 files).
+Validator overhaul is real.
+
+- E101 restored; E201 extended to schema field types, `fn`
+  param/return types, and ai_func param types — all five probe cases
+  halt with exit 1 and no output. W401 restored, reading
+  `attr_kv["max"]`. `debug=false` is boolean again.
+- Stale bundled Python compiler and pre-merge Go/Rust trees gone;
+  the bundle is TS-only. No `__pycache__`, no hardcoded `/workspace`
+  paths.
+- Fake benchmark and `--pre-fro` flags removed; CI matches the real
+  bundle layout.
+
+Still not mergeable.
+
+- py output still 0/6 byte-identical — byte-identical to v3's output.
+  The claimed entry-point demo alignment and verbatim `fn` bodies
+  never landed.
+- The parity suite's 6/6 is circular: its stored expected outputs are
+  the TS output itself, and it never runs the Python compiler.
+- Bundle examples 02–05 are not the hub examples (only 01 and 06
+  match), so the "6/6" was never measured against the bar.
+- E201 message wording still differs from Python's.
+
 Full audits: `ailang-v07-ts-audit.md`, `ailang-v07-ts-audit-v2.md`,
-`ailang-v07-ts-audit-v3.md` in the project files.
+`ailang-v07-ts-audit-v3.md`, `ailang-v07-ts-audit-v4.md`,
+`ailang-v07-ts-audit-v5.md` in the project files.
 
 ## The bar to return
 
