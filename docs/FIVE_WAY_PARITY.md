@@ -6,9 +6,9 @@ written in different languages. Status checked 2026-12-10.
 | # | Language | Repo | Head | Status |
 |---|----------|------|------|--------|
 | 1 | Python (original) | [jarvis22jarvis/ailang-community-hub](https://github.com/jarvis22jarvis/ailang-community-hub) | `d0126e2` (2026-12-09) | Baseline. 34 tests passed, 14 subtests passed. |
-| 2 | Go | [jarvis22jarvis/GO-Compiler-parity](https://github.com/jarvis22jarvis/GO-Compiler-parity) | `64b87eff` (2026-12-08) | 6/6 byte-identical to Python on the py target. Re-checked 2026-12-10 against `d0126e2`. |
+| 2 | Go | [jarvis22jarvis/GO-Compiler-parity](https://github.com/jarvis22jarvis/GO-Compiler-parity) | `18b2b0d` (2026-12-10) | 18/18 byte-identical to Python across the py, ts, and go targets (6/6 each). Verified 2026-12-10 against `d0126e2`. |
 | 3 | BrainFuck | [jarvis22jarvis/BrainFuck-parity](https://github.com/jarvis22jarvis/BrainFuck-parity) | `0fa31b4` (2026-12-10) | 18/18 tests pass. Hub examples 01, 02, 04, 05, 06 byte-identical; 03 correctly refused. Bundled compiler synced to the hub 2026-12-10. |
-| 4 | Rust (.asra) | [jarvis22jarvis/asra-first](https://github.com/jarvis22jarvis/asra-first) | `d834f72` (2026-12-10) | v0.8.0. All four parity leftovers done. `cargo test` 8 passed, zero warnings. |
+| 4 | Rust (.asra) | [jarvis22jarvis/asra-first](https://github.com/jarvis22jarvis/asra-first) | `5f66c8b` (2026-12-10) | v0.8.0. All four parity leftovers done, plus five post-v0.8.0 gaps closed. `cargo test` 9 passed, zero warnings. |
 | 5 | TypeScript | — (no repo) | — | Parked. See [TYPESCRIPT_STATUS.md](TYPESCRIPT_STATUS.md). |
 
 ## 1. Python — the baseline
@@ -24,9 +24,14 @@ written in different languages. Status checked 2026-12-10.
 ## 2. Go — passes against the new Python head
 
 - py target, examples 01–06: byte-identical to Python output, all 6.
+- ts target, examples 01–06: byte-identical to Python output, all 6
+  (verified 2026-12-10, commit `18b2b0d`).
+- go target, examples 01–06: byte-identical to Python output, all 6
+  (verified 2026-12-10, commit `18b2b0d`).
+- rust target: not verifiable — Python has no rust target, so Go's rust
+  output (a schema-only stub) has nothing to compare against.
 - Bad files: E201 exit 1, halted, no output; E301 exit 1, halted, no output.
 - W401: exit 0, warning printed, output generated — matches Python.
-- Not verified: ts, go, and rust codegen targets.
 - Shared limit: example 03's generated Python does not compile on either
   side (the `fn` body is emitted verbatim, and it is not valid Python).
 
@@ -41,7 +46,7 @@ Full results: [GO-Compiler-parity/docs/PARITY.md](https://github.com/jarvis22jar
   hub head `d0126e2` byte-for-byte, and `01_hello_prompt.bf` was
   regenerated with the fixed generator (commit `0fa31b4`).
 
-## 4. Rust (.asra) — v0.8.0, parity leftovers done
+## 4. Rust (.asra) — v0.8.0, leftovers and gaps done
 
 All four parity-checklist items were finished and pushed 2026-12-10:
 
@@ -53,7 +58,18 @@ All four parity-checklist items were finished and pushed 2026-12-10:
   v0.8.0 (commit `d834f72`).
 - Item 4, warnings: `cargo build` and `cargo test` run with zero warnings
   (commit `d834f72`).
-- `cargo test`: 8 passed, 0 failed.
+- `cargo test`: 9 passed, 0 failed.
+
+Five post-v0.8.0 gaps closed 2026-12-10 (commit `5f66c8b`):
+
+- W402 warns for native fns declared but not emitted — they were
+  silently dropped before.
+- Bridge offline fallback now labelled "MOCK FALLBACK" in code and
+  output; a real offline fallback is still open.
+- Batch-2 diagnostics now have test coverage.
+- W401 format check extended to schema fields and native fns, not
+  just ai_funcs.
+- `bytes`/`void`/`any` no longer treated as built-in types.
 
 ## 5. TypeScript — parked
 
