@@ -1,10 +1,4 @@
-// ==============================================================================
 // .ailang Example #5: Multi-Agent Task Routing
-// File: examples/05_multi_agent_routing.ailang
-// Description: Classifies a user intent and routes it to one agent action,
-// with a confidence score. Same action vocabulary as the Ollama bridge
-// (Search | ExecuteCode | Synthesize | Terminate).
-// ==============================================================================
 
 @description("A single routed task, ready for one agent to act on")
 schema AgentTask {

@@ -1,8 +1,4 @@
-// ==============================================================================
 // .ailang Example #6: Task Routing & Multi-Agent Adapter Contracting
-// File: examples/06_task_routing.ailang
-// Description: Demonstrates structured task routing, severity tagging, and adapter payload generation for Todoist, GitHub, Discord, and Slack.
-// ==============================================================================
 
 @description("Structured task item payload for external adapter dispatches")
 schema TaskDispatchPayload {

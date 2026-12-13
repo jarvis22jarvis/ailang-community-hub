@@ -1,7 +1,4 @@
-// ==============================================================================
 // Azra Assistant Voice Command Processing in .ailang
-// File: 04_azra_voice_command.ailang
-// ==============================================================================
 
 @description("Structured voice command intent and action parameters for Azra Assistant")
 schema AzraVoiceIntent {
