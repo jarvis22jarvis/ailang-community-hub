@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-AILang Hardware Benchmark Suite: Ryzen 9 5900X CPU + RTX 3070 Ti GPU
+ASRA Hardware Benchmark Suite: Ryzen 9 5900X CPU + RTX 3070 Ti GPU
 Tests multi-core AST parsing throughput and PyTorch CUDA 8GB VRAM allocation performance.
 """
 
@@ -13,14 +13,14 @@ import concurrent.futures
 
 try:
     from importlib.machinery import SourceFileLoader
-    compiler_module = SourceFileLoader("ailang_compiler_v3", os.path.join(os.path.dirname(__file__), '..', 'compiler', 'ailang-compiler-v3.py')).load_module()
+    compiler_module = SourceFileLoader("asra_compiler", os.path.join(os.path.dirname(__file__), '..', 'compiler', 'asra_compiler.py')).load_module()
     build_parser = compiler_module.build_parser
     PartialJSONParser = compiler_module.PartialJSONParser
 except Exception as e:
     print(f"[Warning] Could not load compiler module directly: {e}")
     build_parser = None
 
-SAMPLE_AILANG_SPEC = """
+SAMPLE_ASRA_SPEC = """
 @description("Hardware Benchmark Test Schema")
 schema BenchmarkPayload {
     task_id: string,
@@ -54,7 +54,7 @@ def run_cpu_multicore_benchmark(num_tasks=500, max_workers=12):
     start_time = time.perf_counter()
     
     with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
-        futures = [executor.submit(parse_single_ast, SAMPLE_AILANG_SPEC) for _ in range(num_tasks)]
+        futures = [executor.submit(parse_single_ast, SAMPLE_ASRA_SPEC) for _ in range(num_tasks)]
         results = [f.result() for f in concurrent.futures.as_completed(futures)]
         
     elapsed = time.perf_counter() - start_time
@@ -108,7 +108,7 @@ def run_gpu_cuda_benchmark():
 
 def main():
     print("=================================================================")
-    print("    AILANG BENCHMARK: RYZEN 9 5900X CPU + RTX 3070 Ti GPU       ")
+    print("    ASRA BENCHMARK: RYZEN 9 5900X CPU + RTX 3070 Ti GPU       ")
     print("=================================================================")
     run_cpu_multicore_benchmark(num_tasks=300, max_workers=12)
     run_gpu_cuda_benchmark()

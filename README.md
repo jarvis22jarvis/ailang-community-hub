@@ -1,14 +1,14 @@
-# ailang Community Hub
+# ASRA Community Hub
 
-A community repository for `.ailang`, an AI-first programming language prototype.
+A community repository for `.asra`, an AI-first programming language prototype.
 
 **Status: prototype, in development.** This is not a stable release.
 There is no roadmap, no release date, and no hosted service in this repo.
 
-## What is `.ailang`?
+## What is `.asra`?
 
-`.ailang` is a prototype domain-specific language and compiler toolchain.
-A builder writes a schema and prompt functions in `.ailang`, and the
+`.asra` is a prototype domain-specific language and compiler toolchain.
+A builder writes a schema and prompt functions in `.asra`, and the
 compiler in this repo can transpile them to Python, TypeScript, or Go
 client code, with a streaming parser for partial JSON.
 
@@ -18,33 +18,15 @@ community contributions.
 ## What is in this repo?
 
 - `compiler/` — the Python compiler, LSP server, and Ollama bridge code
-- `ailang-compiler-v4.py` — the latest compiler prototype at the repo root
-- `client_bindings.py` — generated example output from `examples/01_basic_schema.ailang`
-- `examples/` — example `.ailang` programs, including a voice-command example
+- `compiler/asra_compiler.py` — the single compiler (validator included)
+- `client_bindings.py` — generated example output from `examples/01_basic_schema.asra`
+- `examples/` — example `.asra` programs, including a voice-command example
 - `tests/` — the test suite
 - `vscode-extension/` — VS Code extension, in development
-- `docs/` — `Project_Blueprint_Specification.md`, `FIVE_WAY_PARITY.md`
-  (the five .ailang versions side by side), `TYPESCRIPT_STATUS.md` (parked)
+- `docs/` — `Project_Blueprint_Specification.md` only
 - `requirements.txt`, `setup.py`
 
 There is no database, no authentication, and no hosted playground in this repo.
-
-## Diagnostics
-
-Head `d0126e2` (2026-12-09) added diagnostics batch 2: the v4 validator
-was ported in and errors halt compilation.
-
-- E201 (undefined type) and E301 (undefined prompt variable): exit 1,
-  no output written.
-- W401 (suspicious attribute value): warning only, exit 0, output written.
-- Examples 01–06 all exit 0 for the py, ts, and go targets.
-
-## Five versions of .ailang
-
-Python is the original. There are four more versions of the same language
-in other languages — Go, BrainFuck, Rust (.asra), and TypeScript (parked).
-Status, repo links, and what is still open:
-[docs/FIVE_WAY_PARITY.md](docs/FIVE_WAY_PARITY.md).
 
 ## Quick start
 
@@ -60,20 +42,19 @@ Run the tests:
 pytest tests/ -v
 ```
 
-Expected output, verified 2026-12-10 against head `d0126e2`:
-34 passed, 14 subtests passed.
+Expected output, verified 2026-12-01: 27 passed.
 
-Try your first `.ailang` program:
+Try your first `.asra` program:
 
 ```bash
-cat > hello.ailang << 'EOF'
+cat > hello.asra << 'EOF'
 schema Greeting {
     message: string,
     recipient: string
 }
 EOF
 
-python compiler/ailang_compiler.py examples/01_basic_schema.ailang -o client_bindings.py -r
+python compiler/asra_compiler.py examples/01_basic_schema.asra -o client_bindings.py -r
 ```
 
 The generated demo uses simulated JSON tokens. It does not call an
@@ -92,7 +73,7 @@ pytest tests/test_expanded_suite.py -v
 cd vscode-extension
 npm install
 vsce package
-code --install-extension ailang-*.vsix
+code --install-extension asra-*.vsix
 ```
 
 ## How to contribute

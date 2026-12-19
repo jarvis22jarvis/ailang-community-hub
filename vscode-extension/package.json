@@ -1,9 +1,9 @@
 {
-  "name": "ailang-vscode",
-  "displayName": "AILang Language Support & LSP",
-  "description": "AILang Language Support: Compiler AST, LSP Server, Streaming PartialJSONParser, and Ollama Local GPU Debugger.",
-  "version": "0.4.2",
-  "publisher": "ailang-lang",
+  "name": "asra-vscode",
+  "displayName": "ASRA Language Support & LSP",
+  "description": "ASRA Language Support: Compiler AST, LSP Server, Streaming PartialJSONParser, and Ollama Local GPU Debugger.",
+  "version": "0.4.0",
+  "publisher": "asra-lang",
   "engines": {
     "vscode": "^1.70.0"
   },
@@ -14,29 +14,28 @@
   ],
   "main": "./extension.js",
   "activationEvents": [
-    "onLanguage:ailang"
+    "onLanguage:asra"
   ],
   "contributes": {
     "languages": [
       {
-        "id": "ailang",
+        "id": "asra",
         "aliases": [
-          "AILang",
-          "ailang"
+          "ASRA",
+          "asra"
         ],
         "extensions": [
-          ".ailang"
+          ".asra"
         ],
         "configuration": "./language-configuration.json"
       }
     ],
     "grammars": [
       {
-        "language": "ailang",
-        "scopeName": "source.ailang",
-        "path": "./syntaxes/ailang.tmLanguage.json"
+        "language": "asra",
+        "scopeName": "source.asra",
+        "path": "./syntaxes/asra.tmLanguage.json"
       }
     ]
-  },
-  "icon": "icon.png"
+  }
 }

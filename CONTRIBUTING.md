@@ -1,6 +1,6 @@
-# Contributing to .ailang Community Hub
+# Contributing to .asra Community Hub
 
-Thank you for your interest in contributing to the `.ailang` project! We welcome contributions of all kinds—whether it's bug fixes, documentation, examples, or new features.
+Thank you for your interest in contributing to the `.asra` project! We welcome contributions of all kinds—whether it's bug fixes, documentation, examples, or new features.
 
 ---
 
@@ -143,10 +143,10 @@ We need rigorous testing:
 pytest tests/
 
 # Run specific test file
-pytest tests/test_ailang_compiler.py
+pytest tests/test_asra_compiler.py
 
 # Run with coverage
-pytest --cov=ailang tests/
+pytest --cov=asra tests/
 
 ```
 
@@ -223,10 +223,10 @@ pip install -r requirements-dev.txt
 pytest tests/
 
 # Run linter
-flake8 ailang/ tests/
+flake8 asra/ tests/
 
 # Format code
-black ailang/ tests/
+black asra/ tests/
 ```
 
 
@@ -238,16 +238,16 @@ black ailang/ tests/
 ```python
 # Follow PEP 8
 # Use type hints
-def parse_ailang_file(path: str) -> AST:
-    """Parse an .ailang file and return AST."""
+def parse_asra_file(path: str) -> AST:
+    """Parse an .asra file and return AST."""
     pass
 
 # Docstrings (Google style)
 def compile_to_python(spec: Spec) -> str:
-    """Compile .ailang specification to Python code.
+    """Compile .asra specification to Python code.
     
     Args:
-        spec: The .ailang specification to compile.
+        spec: The .asra specification to compile.
         
     Returns:
         Generated Python code as string.
@@ -352,7 +352,7 @@ We celebrate our contributors! When your PR is merged:
 
 ## 🙏 Thank You!
 
-Thank you for contributing to `.ailang`! Your efforts make this project better for everyone.
+Thank you for contributing to `.asra`! Your efforts make this project better for everyone.
 
 **Happy coding! 🚀**
 

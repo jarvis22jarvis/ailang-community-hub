@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Expanded Test & Stress Harness for AILang Compiler & Toolchain (v0.3.5)
+Expanded Test & Stress Harness for ASRA Compiler & Toolchain (v0.3.5)
 Covers:
   1. Fuzz & Property-Based Random Slice Testing (PartialJSONParser)
   2. Edge-Case AST & Union Type Parsing
@@ -23,24 +23,24 @@ sys.path.insert(0, compiler_dir)
 
 # Import compiler module
 try:
-    import ailang_compiler as compiler
+    import asra_compiler as compiler
 except ImportError:
     # Fallback: load from file
-    compiler_path = os.path.join(compiler_dir, 'ailang_compiler.py')
-    spec = importlib.util.spec_from_file_location("ailang_compiler", compiler_path)
+    compiler_path = os.path.join(compiler_dir, 'asra_compiler.py')
+    spec = importlib.util.spec_from_file_location("asra_compiler", compiler_path)
     compiler = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(compiler)
 
 # Import LSP module
 try:
-    from ailang_lsp_server import AILangLSPServer
+    from asra_lsp_server import ASRALSPServer
 except ImportError:
     # Fallback: load from file
-    lsp_path = os.path.join(compiler_dir, 'ailang_lsp_server.py')
-    spec = importlib.util.spec_from_file_location("ailang_lsp_server", lsp_path)
+    lsp_path = os.path.join(compiler_dir, 'asra_lsp_server.py')
+    spec = importlib.util.spec_from_file_location("asra_lsp_server", lsp_path)
     lsp_module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(lsp_module)
-    AILangLSPServer = getattr(lsp_module, 'AILangLSPServer', None)
+    ASRALSPServer = getattr(lsp_module, 'ASRALSPServer', None)
 
 build_parser = getattr(compiler, 'build_parser', None)
 compile_source = getattr(compiler, 'compile_source', None)
@@ -145,7 +145,7 @@ class TestEdgeCaseASTParsing(unittest.TestCase):
 
 
 class TestPydanticRuntimeExecution(unittest.TestCase):
-    """Compiles .ailang code to Python and executes it to verify live Pydantic model validation."""
+    """Compiles .asra code to Python and executes it to verify live Pydantic model validation."""
 
     def test_transpiled_pydantic_model_validation(self):
         source = """
@@ -233,7 +233,7 @@ class TestLSPDiagnosticsIntegration(unittest.TestCase):
     """Verify Language Server Protocol diagnostics correctly pinpoint line & column locations."""
 
     def setUp(self):
-        self.lsp = AILangLSPServer()
+        self.lsp = ASRALSPServer()
 
     def test_lsp_diagnostics_range_precision(self):
         invalid_source = """schema ValidSchema {
@@ -244,7 +244,7 @@ schema BrokenSchema {
     bad_field: @invalid_type
 }
 """
-        response = self.lsp._get_publish_diagnostics("file:///test.ailang", invalid_source)
+        response = self.lsp._get_publish_diagnostics("file:///test.asra", invalid_source)
         diagnostics = response["params"]["diagnostics"]
         self.assertGreater(len(diagnostics), 0)
         diag = diagnostics[0]
@@ -256,6 +256,6 @@ schema BrokenSchema {
 
 if __name__ == "__main__":
     print("=================================================================")
-    print("       AILANG EXTENDED SUITE & STRESS TEST HARNESS (v0.4)        ")
+    print("       ASRA EXTENDED SUITE & STRESS TEST HARNESS (v0.4)        ")
     print("=================================================================")
     unittest.main()

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Unit Test & Diagnostic Verification Suite for AILang LSP Server Wrapper
+Unit Test & Diagnostic Verification Suite for ASRA LSP Server Wrapper
 Tests JSON-RPC protocol handling, real-time diagnostic reporting, hover tooltips, and completion suggestions.
 """
 
@@ -16,24 +16,24 @@ sys.path.insert(0, compiler_dir)
 
 # Import LSP server module
 try:
-    from ailang_lsp_server import AILangLSPServer, HOVER_DOCS, COMPLETIONS
+    from asra_lsp_server import ASRALSPServer, HOVER_DOCS, COMPLETIONS
 except ImportError:
     # Fallback: load from file
-    lsp_path = os.path.join(compiler_dir, 'ailang_lsp_server.py')
-    spec = importlib.util.spec_from_file_location("ailang_lsp_server", lsp_path)
+    lsp_path = os.path.join(compiler_dir, 'asra_lsp_server.py')
+    spec = importlib.util.spec_from_file_location("asra_lsp_server", lsp_path)
     lsp_module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(lsp_module)
     
-    AILangLSPServer = getattr(lsp_module, 'AILangLSPServer', None)
+    ASRALSPServer = getattr(lsp_module, 'ASRALSPServer', None)
     HOVER_DOCS = getattr(lsp_module, 'HOVER_DOCS', {})
     COMPLETIONS = getattr(lsp_module, 'COMPLETIONS', [])
 
 
-class TestAILangLSPServer(unittest.TestCase):
-    """Test suite for AILang Language Server Protocol capabilities."""
+class TestASRALSPServer(unittest.TestCase):
+    """Test suite for ASRA Language Server Protocol capabilities."""
 
     def setUp(self):
-        self.server = AILangLSPServer()
+        self.server = ASRALSPServer()
 
     def test_initialize_handshake(self):
         req = {
@@ -46,7 +46,7 @@ class TestAILangLSPServer(unittest.TestCase):
         self.assertIsNotNone(resp)
         self.assertEqual(resp["id"], 1)
         self.assertTrue(resp["result"]["capabilities"]["hoverProvider"])
-        self.assertEqual(resp["result"]["serverInfo"]["name"], "ailang-language-server")
+        self.assertEqual(resp["result"]["serverInfo"]["name"], "asra-language-server")
 
     def test_valid_document_diagnostics(self):
         valid_code = '''
@@ -66,7 +66,7 @@ class TestAILangLSPServer(unittest.TestCase):
             "method": "textDocument/didOpen",
             "params": {
                 "textDocument": {
-                    "uri": "file:///workspace/sample.ailang",
+                    "uri": "file:///workspace/sample.asra",
                     "text": valid_code
                 }
             }
@@ -88,7 +88,7 @@ class TestAILangLSPServer(unittest.TestCase):
             "method": "textDocument/didOpen",
             "params": {
                 "textDocument": {
-                    "uri": "file:///workspace/bad.ailang",
+                    "uri": "file:///workspace/bad.asra",
                     "text": malformed_code
                 }
             }
@@ -103,13 +103,13 @@ class TestAILangLSPServer(unittest.TestCase):
 
     def test_hover_documentation(self):
         # Hover over schema keyword
-        self.server.documents["file:///workspace/test.ailang"] = "schema UserAccount {\n  id: string\n}"
+        self.server.documents["file:///workspace/test.asra"] = "schema UserAccount {\n  id: string\n}"
         req = {
             "jsonrpc": "2.0",
             "id": 2,
             "method": "textDocument/hover",
             "params": {
-                "textDocument": {"uri": "file:///workspace/test.ailang"},
+                "textDocument": {"uri": "file:///workspace/test.asra"},
                 "position": {"line": 0, "character": 2}
             }
         }
@@ -124,7 +124,7 @@ class TestAILangLSPServer(unittest.TestCase):
             "id": 3,
             "method": "textDocument/completion",
             "params": {
-                "textDocument": {"uri": "file:///workspace/test.ailang"},
+                "textDocument": {"uri": "file:///workspace/test.asra"},
                 "position": {"line": 0, "character": 0}
             }
         }
@@ -134,7 +134,7 @@ class TestAILangLSPServer(unittest.TestCase):
         self.assertIn("schema", labels)
         self.assertIn("ai_func", labels)
         self.assertIn("@gpu_memory", labels)
-        self.assertIn("qwen2.5:7b", labels)
+        self.assertIn("qwen7b_int4", labels)
 
 
 if __name__ == "__main__":

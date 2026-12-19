@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-AILang Ollama Local Inference Bridge & Task Persister (v2)
-Connects RTX 3070 Ti running Ollama (Qwen2.5 / Llama3.1) to AILang PartialJSONParser,
+ASRA Ollama Local Inference Bridge & Task Persister (v2)
+Connects RTX 3070 Ti running Ollama (Qwen2.5 / Llama3.1) to ASRA PartialJSONParser,
 validates streaming output, and automatically persists tasks to a local task store (tasks.json)
 or posts to a remote REST API endpoint.
 """
@@ -15,16 +15,16 @@ import urllib.error
 from datetime import datetime, timezone
 from typing import Dict, Any, Generator, Optional
 
-# Load AILang Compiler & PartialJSONParser
+# Load ASRA Compiler & PartialJSONParser
 try:
     from importlib.machinery import SourceFileLoader
-    compiler_module = SourceFileLoader("ailang_compiler_v3", os.path.join(os.path.dirname(__file__), 'ailang-compiler-v3.py')).load_module()
+    compiler_module = SourceFileLoader("asra_compiler", os.path.join(os.path.dirname(__file__), 'asra_compiler.py')).load_module()
     PartialJSONParser = compiler_module.PartialJSONParser
 except Exception as e:
     print(f"[Warning] Could not load compiler module directly: {e}")
     PartialJSONParser = None
 
-AILANG_SCHEMA_SPEC = """
+ASRA_SCHEMA_SPEC = """
 @description("Live Agent Action Payload & Task Specification")
 schema AgentCommand {
     action: "Search" | "ExecuteCode" | "Synthesize" | "Terminate" | "CreateTask",
@@ -78,7 +78,7 @@ def stream_ollama_tokens(model_name: str, prompt: str, ollama_url: str = "http:/
         raise ConnectionError(f"Could not connect to Ollama at {ollama_url}. Is Ollama running? Error: {e}")
 
 def persist_task_to_file(task_data: Dict[str, Any], filepath: str = TASKS_FILE) -> Dict[str, Any]:
-    """Appends a validated AILang task record to local JSON task manager database."""
+    """Appends a validated ASRA task record to local JSON task manager database."""
     tasks = []
     if os.path.exists(filepath):
         try:
@@ -95,7 +95,7 @@ def persist_task_to_file(task_data: Dict[str, Any], filepath: str = TASKS_FILE) 
         "priority": task_data.get("priority", 5),
         "parameters": task_data.get("parameters", ""),
         "status": "Pending",
-        "created_by": "AILang Agent (RTX 3070 Ti)"
+        "created_by": "ASRA Agent (RTX 3070 Ti)"
     }
     
     tasks.append(task_record)
@@ -121,10 +121,10 @@ def post_task_to_api(task_record: Dict[str, Any], webhook_url: Optional[str] = N
         print(f"⚠️ REST API Webhook Post Warning: {e}")
         return False
 
-def run_live_ailang_stream(user_intent: str, model_name: str = "qwen2.5:7b-instruct-q4_K_M", webhook_url: Optional[str] = None):
+def run_live_asra_stream(user_intent: str, model_name: str = "qwen2.5:7b-instruct-q4_K_M", webhook_url: Optional[str] = None):
     """Streams tokens, auto-repairs JSON, and persists created tasks."""
     print("=================================================================")
-    print(f"   AILANG OLLAMA INFERENCE & TASK MANAGER BRIDGE — MODEL: {model_name}")
+    print(f"   ASRA OLLAMA INFERENCE & TASK MANAGER BRIDGE — MODEL: {model_name}")
     print("=================================================================")
     print(f"\n[User Intent]: \"{user_intent}\"")
     print("\n[1. Streaming & Reconciling Tokens via PartialJSONParser]:\n")
@@ -181,13 +181,13 @@ def run_live_ailang_stream(user_intent: str, model_name: str = "qwen2.5:7b-instr
         print("  1. Download and install Ollama from https://ollama.com")
         print(f"  2. Pull model: ollama pull {model_name}")
         print("  3. Run backend: ollama serve")
-        print("  4. Re-run this script: python ollama_ailang_bridge_v2.py")
+        print("  4. Re-run this script: python ollama_asra_bridge_v2.py")
 
 def main():
     user_query = sys.argv[1] if len(sys.argv) > 1 else "Create high priority task to optimize database queries and indexes"
     model_arg = sys.argv[2] if len(sys.argv) > 2 else "qwen2.5:7b"
     webhook_arg = sys.argv[3] if len(sys.argv) > 3 else os.environ.get("WEBHOOK_URL")
-    run_live_ailang_stream(user_query, model_arg, webhook_arg)
+    run_live_asra_stream(user_query, model_arg, webhook_arg)
 
 if __name__ == "__main__":
     main()

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-AILang Ollama Local Inference Bridge
-Connects RTX 3070 Ti running Ollama (Qwen2.5 / Llama3.1) to AILang PartialJSONParser
+ASRA Ollama Local Inference Bridge
+Connects RTX 3070 Ti running Ollama (Qwen2.5 / Llama3.1) to ASRA PartialJSONParser
 for real-time streaming JSON repair and Pydantic validation.
 """
 
@@ -13,18 +13,18 @@ import urllib.request
 import urllib.error
 from typing import Dict, Any, Generator, Optional
 
-# Load AILang Compiler & PartialJSONParser
+# Load ASRA Compiler & PartialJSONParser
 try:
     from importlib.machinery import SourceFileLoader
-    compiler_module = SourceFileLoader("ailang_compiler_v3", os.path.join(os.path.dirname(__file__), 'ailang-compiler-v3.py')).load_module()
+    compiler_module = SourceFileLoader("asra_compiler", os.path.join(os.path.dirname(__file__), 'asra_compiler.py')).load_module()
     PartialJSONParser = compiler_module.PartialJSONParser
     compile_source = compiler_module.compile_source
 except Exception as e:
     print(f"[Warning] Could not load compiler module directly: {e}")
     PartialJSONParser = None
 
-# Sample AILang Spec
-AILANG_SCHEMA_SPEC = """
+# Sample ASRA Spec
+ASRA_SCHEMA_SPEC = """
 @description("Live Agent Action Payload")
 schema AgentCommand {
     action: "Search" | "ExecuteCode" | "Synthesize" | "Terminate",
@@ -87,10 +87,10 @@ def stream_ollama_tokens(model_name: str, prompt: str, ollama_url: str = "http:/
     except urllib.error.URLError as e:
         raise ConnectionError(f"Could not connect to Ollama at {ollama_url}. Is Ollama running? Error: {e}")
 
-def run_live_ailang_stream(user_intent: str, model_name: str = "qwen2.5:7b-instruct-q4_K_M"):
+def run_live_asra_stream(user_intent: str, model_name: str = "qwen2.5:7b-instruct-q4_K_M"):
     """Demonstrates live token-by-token streaming JSON repair using PartialJSONParser."""
     print("=================================================================")
-    print(f"   AILANG OLLAMA INFERENCE BRIDGE — TARGET: {model_name}")
+    print(f"   ASRA OLLAMA INFERENCE BRIDGE — TARGET: {model_name}")
     print("=================================================================")
     print(f"\n[User Intent]: \"{user_intent}\"")
     print("\n[Streaming & Reconciling Live Tokens via PartialJSONParser]:\n")
@@ -129,12 +129,12 @@ def run_live_ailang_stream(user_intent: str, model_name: str = "qwen2.5:7b-instr
         print("  1. Download and install Ollama from https://ollama.com")
         print(f"  2. Pull model: ollama pull {model_name}")
         print("  3. Run backend: ollama serve")
-        print("  4. Re-run this script: python ollama_ailang_bridge.py")
+        print("  4. Re-run this script: python ollama_asra_bridge.py")
 
 def main():
     user_query = sys.argv[1] if len(sys.argv) > 1 else "Analyze hardware performance logs and execute system optimization"
     model_arg = sys.argv[2] if len(sys.argv) > 2 else "qwen2.5:7b"
-    run_live_ailang_stream(user_query, model_arg)
+    run_live_asra_stream(user_query, model_arg)
 
 if __name__ == "__main__":
     main()

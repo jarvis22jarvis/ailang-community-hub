@@ -2,7 +2,7 @@
 
 ## Our Pledge
 
-We are committed to providing a welcoming and inspiring community for all. We pledge that everyone participating in the `.ailang` community and its spaces will be treated with respect and dignity.
+We are committed to providing a welcoming and inspiring community for all. We pledge that everyone participating in the `.asra` community and its spaces will be treated with respect and dignity.
 
 We do not tolerate harassment, discrimination, or behavior that makes others feel unwelcome or unsafe.
 

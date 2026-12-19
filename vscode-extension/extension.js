@@ -26,17 +26,16 @@ function sendLspNotification(process, method, params) {
 }
 
 function activate(context) {
-    console.log('[AILang VSCode] Activating AILang extension...');
-    const serverScript = context.asAbsolutePath(path.join('server', 'ailang_lsp_server.py'));
+    console.log('[ASRA VSCode] Activating ASRA extension...');
+    const serverScript = context.asAbsolutePath(path.join('server', 'asra_lsp_server.py'));
     
-    diagnosticCollection = vscode.languages.createDiagnosticCollection('ailang');
+    diagnosticCollection = vscode.languages.createDiagnosticCollection('asra');
     context.subscriptions.push(diagnosticCollection);
 
     try {
-        const pythonCommand = process.platform === 'win32' ? 'python' : 'python3';
-        lspProcess = child_process.spawn(pythonCommand, [serverScript], { cwd: context.extensionPath });
+        lspProcess = child_process.spawn('python3', [serverScript], { cwd: context.extensionPath });
     } catch (e) {
-        vscode.window.showErrorMessage('Failed to start AILang LSP Python server. Ensure Python is installed and available on PATH.');
+        vscode.window.showErrorMessage('Failed to start ASRA LSP Python server. Ensure python3 is installed.');
         return;
     }
 
@@ -71,7 +70,7 @@ function activate(context) {
                     diagnosticCollection.set(uri, diagnostics);
                 }
             } catch (err) {
-                console.error('[AILang LSP Parse Error]', err);
+                console.error('[ASRA LSP Parse Error]', err);
             }
         }
     });
@@ -81,15 +80,15 @@ function activate(context) {
 
     // Document events
     vscode.workspace.onDidOpenTextDocument((doc) => {
-        if (doc.languageId === 'ailang') {
+        if (doc.languageId === 'asra') {
             sendLspNotification(lspProcess, 'textDocument/didOpen', {
-                textDocument: { uri: doc.uri.toString(), languageId: 'ailang', version: doc.version, text: doc.getText() }
+                textDocument: { uri: doc.uri.toString(), languageId: 'asra', version: doc.version, text: doc.getText() }
             });
         }
     }, null, context.subscriptions);
 
     vscode.workspace.onDidChangeTextDocument((event) => {
-        if (event.document.languageId === 'ailang') {
+        if (event.document.languageId === 'asra') {
             sendLspNotification(lspProcess, 'textDocument/didChange', {
                 textDocument: { uri: event.document.uri.toString(), version: event.document.version },
                 contentChanges: [{ text: event.document.getText() }]
@@ -98,7 +97,7 @@ function activate(context) {
     }, null, context.subscriptions);
 
     // Hover provider
-    context.subscriptions.push(vscode.languages.registerHoverProvider('ailang', {
+    context.subscriptions.push(vscode.languages.registerHoverProvider('asra', {
         provideHover(document, position) {
             return new Promise((resolve) => {
                 const reqId = sendLspRequest(lspProcess, 'textDocument/hover', {
@@ -118,7 +117,7 @@ function activate(context) {
     }));
 
     // Completion provider
-    context.subscriptions.push(vscode.languages.registerCompletionItemProvider('ailang', {
+    context.subscriptions.push(vscode.languages.registerCompletionItemProvider('asra', {
         provideCompletionItems(document, position) {
             return new Promise((resolve) => {
                 const reqId = sendLspRequest(lspProcess, 'textDocument/completion', {

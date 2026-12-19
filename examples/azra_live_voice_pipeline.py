@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Azra Live Voice Command Pipeline Integration Script
-Demonstrates connecting raw Speech-To-Text (STT) audio streams to .ailang compiled runtime handlers.
+Demonstrates connecting raw Speech-To-Text (STT) audio streams to .asra compiled runtime handlers.
 """
 
 import sys
@@ -12,7 +12,7 @@ import json
 # Ensure compiler module is accessible
 from importlib.machinery import SourceFileLoader
 
-compiler_v3 = SourceFileLoader("ailang_compiler_v3", os.path.join(os.path.dirname(__file__), '..', 'compiler', 'ailang-compiler-v3.py')).load_module()
+compiler = SourceFileLoader("asra_compiler", os.path.join(os.path.dirname(__file__), '..', 'compiler', 'asra_compiler.py')).load_module()
 
 def simulate_mic_stt_stream():
     """Simulates real-time Speech-To-Text (STT) audio chunk streaming from a microphone."""
@@ -28,21 +28,21 @@ def simulate_mic_stt_stream():
 
 def run_azra_live_pipeline():
     print("=================================================================")
-    print("      AZRA LIVE VOICE COMMAND PIPELINE (.AILANG RUNTIME)        ")
+    print("      AZRA LIVE VOICE COMMAND PIPELINE (.ASRA RUNTIME)        ")
     print("=================================================================\n")
     
-    # 1. Load .ailang specification for Azra
-    spec_path = "/workspace/scratch/04_azra_voice_command.ailang"
+    # 1. Load .asra specification for Azra
+    spec_path = "/workspace/scratch/04_azra_voice_command.asra"
     if not os.path.exists(spec_path):
-        spec_path = os.path.join(os.path.dirname(__file__), "04_azra_voice_command.ailang")
+        spec_path = os.path.join(os.path.dirname(__file__), "04_azra_voice_command.asra")
         
     print(f"[1. Pipeline Init] Loading Azra voice syntax from '{spec_path}'...")
     with open(spec_path, "r", encoding="utf-8") as f:
-        ailang_code = f.read()
+        asra_code = f.read()
 
     # 2. Compile to Python Target Runtime
-    print("[2. Compiler Pipeline] Transpiling .ailang -> Target Python Pydantic Runtime...")
-    target_py_code = compiler_v3.compile_source(ailang_code, target_lang="py")
+    print("[2. Compiler Pipeline] Transpiling .asra -> Target Python Pydantic Runtime...")
+    target_py_code = compiler.compile_source(asra_code, target_lang="py")
     
     runtime_path = "/workspace/scratch/azra_compiled_runtime.py"
     with open(runtime_path, "w", encoding="utf-8") as f:
@@ -64,7 +64,7 @@ def run_azra_live_pipeline():
 
     # 4. Stream Parsing via PartialJSONParser
     print("[4. Real-Time Partial Schema Stream Reconciliation]")
-    partial_parser = compiler_v3.PartialJSONParser()
+    partial_parser = compiler.PartialJSONParser()
     
     simulated_tokens = [
         '{"command_type": "DeviceControl',

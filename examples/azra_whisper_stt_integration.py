@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Azra Assistant — Live Whisper STT Client Integration Wrapper
-Connects Speech-to-Text (Whisper / Google STT) transcripts directly to compiled .ailang schema runtimes.
+Connects Speech-to-Text (Whisper / Google STT) transcripts directly to compiled .asra schema runtimes.
 """
 
 import sys
@@ -11,11 +11,11 @@ import time
 from typing import Dict, Any, Generator, Optional
 from dataclasses import dataclass
 
-# Import AILang compiler and partial parser
+# Import ASRA compiler and partial parser
 from importlib.machinery import SourceFileLoader
-compiler_v3 = SourceFileLoader("ailang_compiler_v3", os.path.join(os.path.dirname(__file__), '..', 'compiler', 'ailang-compiler-v3.py')).load_module()
+compiler = SourceFileLoader("asra_compiler", os.path.join(os.path.dirname(__file__), '..', 'compiler', 'asra_compiler.py')).load_module()
 
-PartialJSONParser = compiler_v3.PartialJSONParser
+PartialJSONParser = compiler.PartialJSONParser
 
 @dataclass
 class STTChunk:
@@ -40,18 +40,18 @@ class WhisperSTTClientWrapper:
 
 class AzraVoicePipelineService:
     """
-    Integrates Whisper STT Client with compiled .ailang AzraVoiceIntent schema.
+    Integrates Whisper STT Client with compiled .asra AzraVoiceIntent schema.
     """
-    def __init__(self, ailang_spec_path: str):
-        self.spec_path = ailang_spec_path
+    def __init__(self, asra_spec_path: str):
+        self.spec_path = asra_spec_path
         self.stt_client = WhisperSTTClientWrapper()
         
-        # Transpile .ailang spec to target Python runtime
-        print(f"[Azra Pipeline] Compiling .ailang spec '{ailang_spec_path}'...")
-        with open(ailang_spec_path, "r", encoding="utf-8") as f:
+        # Transpile .asra spec to target Python runtime
+        print(f"[Azra Pipeline] Compiling .asra spec '{asra_spec_path}'...")
+        with open(asra_spec_path, "r", encoding="utf-8") as f:
             code = f.read()
             
-        self.compiled_py = compiler_v3.compile_source(code, target_lang="py")
+        self.compiled_py = compiler.compile_source(code, target_lang="py")
         
         # Write and load runtime module
         runtime_path = "/workspace/scratch/azra_whisper_runtime.py"
@@ -92,7 +92,7 @@ class AzraVoicePipelineService:
             print(f"  [Stream Token #{idx}]: {repaired_state}")
 
         print(f"\n--- 3. Final Azra Voice Intent Pydantic Validation ---")
-        # Direct execution of compiled AILang handler
+        # Direct execution of compiled ASRA handler
         # Inject realistic AzraVoiceIntent mock payload
         mock_intent = {
             "command_type": "DeviceControl",
@@ -110,9 +110,9 @@ class AzraVoicePipelineService:
         return validated_payload.model_dump()
 
 if __name__ == "__main__":
-    spec_file = "/workspace/out/04_azra_voice_command.ailang"
+    spec_file = "/workspace/out/04_azra_voice_command.asra"
     if not os.path.exists(spec_file):
-        spec_file = os.path.join(os.path.dirname(__file__), "04_azra_voice_command.ailang")
+        spec_file = os.path.join(os.path.dirname(__file__), "04_azra_voice_command.asra")
 
     pipeline = AzraVoicePipelineService(spec_file)
     

@@ -1,4 +1,8 @@
-// .ailang Example #1: Typed Extraction Contract & Prompt Function
+// ==============================================================================
+// .asra Example #1: Typed Extraction Contract & Prompt Function
+// File: examples/01_basic_schema.asra
+// Description: Defines a strongly typed user profile schema and AI extraction function.
+// ==============================================================================
 
 @description("Structured User Profile extracted from raw bio or text")
 schema UserProfile {

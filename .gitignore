@@ -65,7 +65,7 @@ npm-debug.log
 .git/
 
 # Project specific
-*.ailang.py
-*.ailang.ts
-*.ailang.go
+*.asra.py
+*.asra.ts
+*.asra.go
 benchmark-results.txt

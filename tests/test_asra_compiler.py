@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Unit Test Suite for AILang Compiler Pipeline (v0.3.5)
+Unit Test Suite for ASRA Compiler Pipeline (v0.3.5)
 Tests Lexer, Parser, AST Construction, and Target Code Generators (Python, TypeScript, Go).
 """
 
@@ -19,17 +19,17 @@ sys.path.insert(0, compiler_dir)
 
 # Import compiler module
 try:
-    import ailang_compiler as compiler_module
+    import asra_compiler as compiler_module
 except ImportError:
     # Fallback: load from file
-    compiler_path = os.path.join(compiler_dir, 'ailang_compiler.py')
-    spec = importlib.util.spec_from_file_location("ailang_compiler", compiler_path)
+    compiler_path = os.path.join(compiler_dir, 'asra_compiler.py')
+    spec = importlib.util.spec_from_file_location("asra_compiler", compiler_path)
     compiler_module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(compiler_module)
 
 # Try to import key components from the compiler module
 try:
-    from ailang_compiler import (
+    from asra_compiler import (
         build_parser, parse_type_expr, compile_source,
         ProgramAST, SchemaDef, FieldDef, AIFuncDef, 
         FnDef, ParamDef, TypeExpr, Attribute,
@@ -242,17 +242,15 @@ class TestEndToEndTranspilation(unittest.TestCase):
                     capture_output=True, text=True,
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertIn("'message': 'Hello from AILang'", result.stdout)
+                self.assertIn("'message': 'Hello from ASRA'", result.stdout)
 
     def test_cli_propagates_generated_program_failure(self):
-        with tempfile.TemporaryDirectory(prefix="ailang test ") as temp_dir:
-            source = Path(temp_dir) / "input.ailang"
+        with tempfile.TemporaryDirectory(prefix="asra test ") as temp_dir:
+            source = Path(temp_dir) / "input.asra"
             output = Path(temp_dir) / "generated.py"
             source.write_text("fn broken() { return ???; }", encoding="utf-8")
             compilers = (
-                Path(compiler_dir) / "ailang_compiler.py",
-                Path(compiler_dir) / "ailang-compiler-v3.py",
-                repo_root / "ailang-compiler-v4.py",
+                Path(compiler_dir) / "asra_compiler.py",
             )
             for compiler_path in compilers:
                 with self.subTest(compiler=compiler_path.name):
@@ -264,14 +262,12 @@ class TestEndToEndTranspilation(unittest.TestCase):
                     self.assertIn("SyntaxError", result.stderr)
 
     def test_cli_runs_output_with_spaces_in_path(self):
-        with tempfile.TemporaryDirectory(prefix="ailang test ") as temp_dir:
-            source = Path(temp_dir) / "input.ailang"
+        with tempfile.TemporaryDirectory(prefix="asra test ") as temp_dir:
+            source = Path(temp_dir) / "input.asra"
             output = Path(temp_dir) / "generated demo.py"
             source.write_text("schema Item { id: int }", encoding="utf-8")
             compilers = (
-                Path(compiler_dir) / "ailang_compiler.py",
-                Path(compiler_dir) / "ailang-compiler-v3.py",
-                repo_root / "ailang-compiler-v4.py",
+                Path(compiler_dir) / "asra_compiler.py",
             )
             for compiler_path in compilers:
                 with self.subTest(compiler=compiler_path.name):
@@ -280,7 +276,7 @@ class TestEndToEndTranspilation(unittest.TestCase):
                         capture_output=True, text=True,
                     )
                     self.assertEqual(result.returncode, 0, result.stderr)
-                    self.assertIn("'message': 'Hello from AILang'", result.stdout)
+                    self.assertIn("'message': 'Hello from ASRA'", result.stdout)
 
 
 if __name__ == '__main__':

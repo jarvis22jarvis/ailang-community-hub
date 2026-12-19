@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
-  "name": "AILang",
-  "scopeName": "source.ailang",
+  "name": "ASRA",
+  "scopeName": "source.asra",
   "patterns": [
     { "include": "#comments" },
     { "include": "#attributes" },
@@ -16,11 +16,11 @@
     "comments": {
       "patterns": [
         {
-          "name": "comment.line.double-slash.ailang",
+          "name": "comment.line.double-slash.asra",
           "match": "//.*$"
         },
         {
-          "name": "comment.block.ailang",
+          "name": "comment.block.asra",
           "begin": "/\\*",
           "end": "\\*/"
         }
@@ -29,7 +29,7 @@
     "attributes": {
       "patterns": [
         {
-          "name": "entity.name.tag.attribute.ailang",
+          "name": "entity.name.tag.attribute.asra",
           "match": "@[a-zA-Z_][a-zA-Z0-9_]*"
         }
       ]
@@ -37,11 +37,11 @@
     "keywords": {
       "patterns": [
         {
-          "name": "keyword.control.ailang",
+          "name": "keyword.control.asra",
           "match": "\\b(schema|ai_func|using|prompt|fn|let|start|join|return)\\b"
         },
         {
-          "name": "constant.language.boolean.ailang",
+          "name": "constant.language.boolean.asra",
           "match": "\\b(true|false)\\b"
         }
       ]
@@ -49,11 +49,11 @@
     "types": {
       "patterns": [
         {
-          "name": "storage.type.primitive.ailang",
+          "name": "storage.type.primitive.asra",
           "match": "\\b(string|int|float|bool|json|image|channel)\\b"
         },
         {
-          "name": "entity.name.type.schema.ailang",
+          "name": "entity.name.type.schema.asra",
           "match": "\\b[A-Z][a-zA-Z0-9_]*\\b"
         }
       ]
@@ -61,12 +61,12 @@
     "prompt_blocks": {
       "patterns": [
         {
-          "name": "string.quoted.other.prompt.ailang",
+          "name": "string.quoted.other.prompt.asra",
           "begin": "\\{#",
           "end": "#\\}",
           "patterns": [
             {
-              "name": "variable.other.interpolation.ailang",
+              "name": "variable.other.interpolation.asra",
               "match": "\\{\\{\\s*[a-zA-Z_][a-zA-Z0-9_]*\\s*\\}\\}"
             }
           ]
@@ -76,12 +76,12 @@
     "strings": {
       "patterns": [
         {
-          "name": "string.quoted.double.ailang",
+          "name": "string.quoted.double.asra",
           "begin": "\"",
           "end": "\"",
           "patterns": [
             {
-              "name": "constant.character.escape.ailang",
+              "name": "constant.character.escape.asra",
               "match": "\\\\."
             }
           ]
@@ -91,7 +91,7 @@
     "numbers": {
       "patterns": [
         {
-          "name": "constant.numeric.ailang",
+          "name": "constant.numeric.asra",
           "match": "\\b-?\\d+(\\.\\d+)?\\b"
         }
       ]
@@ -99,7 +99,7 @@
     "operators": {
       "patterns": [
         {
-          "name": "keyword.operator.ailang",
+          "name": "keyword.operator.asra",
           "match": "->|\\||\\?|\\[\\]|==|!=|<=|>=|<|>|\\+|-|\\*|/|="
         }
       ]
